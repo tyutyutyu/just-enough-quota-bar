@@ -9,8 +9,8 @@ permissions:
   contents: read
 
 jobs:
-  verify:
-    name: verify (${{ matrix.os }})
+  test:
+    name: test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -33,3 +33,16 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y xvfb
       - name: Verify
         run: task verify
+
+  # Single required check for the main ruleset: a matrix job reports one check per value.
+  verify:
+    name: verify
+    if: always()
+    needs: [test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the matrix result
+        env:
+          RESULT: ${{ needs.test.result }}
+        run: test "$RESULT" = success
